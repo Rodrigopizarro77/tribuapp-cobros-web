@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Cobros · Tribu</title>
+  <link rel="stylesheet" href="./estilos.css">
+  <script type="module" src="./cobros.js"></script>
+</head>
+<body>
+  <header class="encabezado">
+    <a href="./" class="marca">Tribu</a>
+    <button id="salir" class="secundario" hidden>Cerrar sesión</button>
+  </header>
+  <main>
+    <h1>Cobros</h1>
+    <p id="aviso" role="status" aria-live="polite" hidden></p>
+    <section id="acceso" class="panel">
+      <h2>Iniciar sesión</h2>
+      <form id="login">
+        <label>Correo<input name="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Ingresar</button>
+      </form>
+    </section>
+    <section id="operacion" hidden>
+      <section id="alumnos" class="panel">
+        <h2>Buscar alumno</h2>
+        <form id="buscar">
+          <label>Nombre, apellido o DNI
+            <input type="search" name="busqueda" minlength="2" maxlength="120" autocomplete="off" required>
+          </label>
+          <button>Buscar</button>
+        </form>
+        <ul id="resultados" aria-label="Resultados de alumnos"></ul>
+      </section>
+      <form id="cobrar" class="panel" hidden>
+        <div class="fila">
+          <h2 id="nombre"></h2>
+          <button id="cambiar" class="secundario" type="button">Cambiar alumno</button>
+        </div>
+        <fieldset id="asignaciones">
+          <legend>Cargos con saldo</legend>
+          <div id="cargos"></div>
+        </fieldset>
+        <label>Importe recibido
+          <input name="recibido" inputmode="decimal" placeholder="0,00" required>
+        </label>
+        <label>Medio de pago
+          <select name="medio" required>
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="mercadopago">Mercado Pago</option>
+            <option value="otro">Otro</option>
+          </select>
+        </label>
+        <dl>
+          <div><dt>Total asignado</dt><dd id="asignado"></dd></div>
+          <div><dt>Excedente</dt><dd id="excedente"></dd></div>
+        </dl>
+        <p id="revision" class="advertencia" hidden>El excedente quedará pendiente de revisión en escritorio.</p>
+        <button id="registrar">Revisar cobro</button>
+      </form>
+      <section id="reintento" class="panel" hidden>
+        <h2>Confirmación pendiente</h2>
+        <p>Reintentá la misma solicitud para confirmar si el cobro se registró.</p>
+        <button id="reintentar">Reintentar solicitud</button>
+      </section>
+      <section id="comprobante" class="panel" hidden>
+        <h2>Cobro registrado</h2>
+        <p id="confirmado"></p>
+        <button id="otro">Registrar otro cobro</button>
+      </section>
+    </section>
+  </main>
+  <dialog id="confirmacion">
+    <h2>Confirmar cobro</h2>
+    <p id="detalle"></p>
+    <form method="dialog" class="fila">
+      <button class="secundario" value="volver" autofocus>Volver</button>
+      <button value="confirmar">Registrar cobro</button>
+    </form>
+  </dialog>
+</body>
+</html>
