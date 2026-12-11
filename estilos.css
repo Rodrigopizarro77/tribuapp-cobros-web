@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --fondo: #f4f7f5;
   --panel: #fff;
   --texto: #20332b;
@@ -11,21 +11,6 @@
   --seleccion: #d8ece1;
   --aviso: #704711;
   --error: #8c302b;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #050505;
-    --panel: #0c0c0c;
-    --texto: #f4f4f4;
-    --secundario: #b8b8b8;
-    --borde: #454545;
-    --acento: #58c6b6;
-    --boton: #147a6f;
-    --hover: #202020;
-    --seleccion: #103c37;
-    --aviso: #f4d399;
-    --error: #f5bab4;
-  }
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
