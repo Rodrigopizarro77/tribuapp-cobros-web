@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Cobros · Tribu</title>
+  <link rel="icon" href="./assets/tribuapp.ico" type="image/x-icon">
   <link rel="stylesheet" href="./estilos.css">
   <script type="module" src="./cobros.js"></script>
 </head>
 <body>
   <header class="encabezado">
-    <a href="./" class="marca">Tribu</a>
+    <a href="./" class="marca"><img src="./assets/tribuapp-logo.png" alt="TribuApp2" width="144" height="48"></a>
     <button id="salir" class="secundario" hidden>Cerrar sesión</button>
   </header>
   <main>
@@ -61,7 +62,7 @@
           <div><dt>Excedente</dt><dd id="excedente"></dd></div>
         </dl>
         <p id="revision" class="advertencia" hidden>El excedente quedará pendiente de revisión en escritorio.</p>
-        <button id="registrar">Revisar cobro</button>
+        <button id="registrar" disabled>Revisar cobro</button>
       </form>
       <section id="reintento" class="panel" hidden>
         <h2>Confirmación pendiente</h2>

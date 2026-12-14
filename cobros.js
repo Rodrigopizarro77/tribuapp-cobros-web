@@ -136,15 +136,23 @@ function asignaciones() {
     .map(({ cargo, saldo, campo }) => ({ cargo, saldo, monto: leerImporte(campo.value) }));
 }
 
-function actualizarTotales() {
+function calcularCobro() {
   const cargos = asignaciones();
   const total = cargos.reduce((suma, cargo) => suma + (cargo.monto ?? 0), 0);
+  const valor = leerImporte(recibido.value);
+  const valido = valor > 0 && valor >= total && cargos.every(c => c.monto > 0 && c.monto <= c.saldo);
+  return { cargos, total, valor, valido };
+}
+
+function actualizarTotales() {
+  let { total, valor, valido } = calcularCobro();
   if (!recibidoManual) recibido.value = total ? importeApi(total).replace(".", ",") : "";
-  const excedente = (leerImporte(recibido.value) ?? 0) - total;
+  if (!recibidoManual) ({ valor, valido } = calcularCobro());
+  const excedente = (valor ?? 0) - total;
   nodo("asignado").textContent = mostrarImporte(total);
   nodo("excedente").textContent = mostrarImporte(Math.max(0, excedente));
   nodo("revision").hidden = excedente <= 0;
-  nodo("registrar").disabled = !cargos.length;
+  nodo("registrar").disabled = !valido || ocupado;
 }
 
 async function enviar() {
@@ -237,16 +245,15 @@ entradaMonetaria(recibido);
 
 formulario.addEventListener("submit", evento => {
   evento.preventDefault();
-  const cargos = asignaciones();
-  const valor = leerImporte(recibido.value);
-  const total = cargos.reduce((suma, cargo) => suma + (cargo.monto ?? 0), 0);
-  if (!cargos.length || !valor || valor < total || cargos.some(c => !c.monto || c.monto > c.saldo)) {
+  const { cargos, valor, total, valido } = calcularCobro();
+  if (ocupado) return;
+  if (!valido) {
     informar("Verificá los importes. Cada asignación debe ser positiva y estar dentro del saldo; el recibido debe cubrir el total asignado.", true);
     return;
   }
   informar();
   const excedente = valor - total;
-  nodo("detalle").textContent = `${alumno.nombre} · ${mostrarImporte(valor)} recibidos · ${mostrarImporte(total)} asignados.`
+  nodo("detalle").textContent = `${alumno.nombre} · ${mostrarImporte(valor)} recibidos · ${total ? mostrarImporte(total) + " asignados." : "Sin cargos asignados."}`
     + (excedente ? ` Excedente de ${mostrarImporte(excedente)} pendiente de revisión.` : "");
   confirmacion.returnValue = "";
   confirmacion.addEventListener("close", () => {

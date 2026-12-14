@@ -17,7 +17,7 @@
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif; }
 main, .encabezado { width: min(100% - 2rem, 40rem); margin-inline: auto; }
 .encabezado { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.25rem; border-bottom: 1px solid var(--borde); }
-.marca { font-size: 1.35rem; font-weight: 750; color: var(--texto); text-decoration: none; }
+.marca img { display: block; width: clamp(6rem, 30vw, 9rem); height: auto; }
 h1 { margin: 1.1rem 0 .65rem; font-size: clamp(2rem, 6vw, 2.6rem); }
 h2 { margin: 0; font-size: 1.2rem; }
 p, dl { margin: 0; }
