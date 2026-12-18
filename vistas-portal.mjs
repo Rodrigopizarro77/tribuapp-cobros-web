@@ -8,23 +8,6 @@ export function resumenInicio(datos, perfil) {
       ["Entradas", monto(c.ingresos)], ["Salidas", monto(c.egresos)],
       ["Flujo neto", monto(c.flujo_neto)], ["Saldo", monto(c.saldo)],
     ])));
-    if (c.serie?.length) {
-      const lista = e("ul", null, "grafico");
-      const maximo = Math.max(1, ...c.serie.flatMap(f => [Number(f.ingresos), Number(f.egresos)]));
-      for (const fila of c.serie) {
-        const li = e("li");
-        li.append(e("strong", periodo(fila.periodo)));
-        for (const [clave, nombre] of [["ingresos", "Entradas"], ["egresos", "Salidas"]]) {
-          const barra = e("progress");
-          barra.max = maximo;
-          barra.value = Number(fila[clave]);
-          barra.setAttribute("aria-label", `${nombre} de ${periodo(fila.periodo)}`);
-          li.append(e("small", `${nombre} · ${monto(fila[clave])}`), barra);
-        }
-        lista.append(li);
-      }
-      rejilla.append(tarjeta("Caja · seis meses", lista));
-    }
   }
   const indicadores = [["Alumnos", datos.alumnos], ["Grupos", datos.grupos],
     ["Profesores", datos.profesores], ["Disciplinas", datos.disciplinas]];

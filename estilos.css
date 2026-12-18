@@ -93,8 +93,7 @@ h2 { line-height: 1.22; }
   background: var(--base-elevada); border-radius: .55rem; padding: .55rem .65rem; }
 .cifras dt { color: var(--secundario); font-size: .8rem; }
 .cifras dd { font-variant-numeric: tabular-nums; }
-.avance progress, .grafico progress { width: 100%; accent-color: var(--boton); }
-.grafico li { display: grid; gap: .15rem; }
+.avance progress { width: 100%; accent-color: var(--boton); }
 details summary { cursor: pointer; min-height: 44px; font-weight: 650; }
 #navegacion { position: fixed; z-index: 3; bottom: 0; left: 0; right: 0; background: var(--panel);
   border-top: 1px solid var(--borde); display: flex; gap: .25rem; justify-content: center;

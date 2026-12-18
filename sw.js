@@ -1,9 +1,9 @@
-﻿const VERSION = "tribuapp-shell-v1";
+﻿const VERSION = "tribuapp-shell-v2";
 const alcance = new URL(self.registration.scope);
 const archivos = [
   "index.html", "estilos.css", "portal.mjs", "api-portal.mjs", "interfaz.mjs", "vistas-portal.mjs",
   "cobros.js", "importes.mjs", "manifest.webmanifest",
-  "assets/tribuapp-logo.png", "assets/tribuapp.ico", "assets/icon-192.png",
+  "assets/tribuappweb-logo.png", "assets/tribuapp.ico", "assets/icon-192.png",
   "assets/icon-512.png", "assets/icon-maskable.png",
 ];
 const permitidos = new Set(archivos.map(ruta => new URL(ruta, alcance).href));

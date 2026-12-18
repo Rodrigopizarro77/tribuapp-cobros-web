@@ -43,7 +43,7 @@ function borrarSesion() {
 function aplicarTema(tema = undefined) {
   const clave = usuario ? `tribu:tema:${usuario.id}` : null;
   if (clave && tema) localStorage.setItem(clave, tema);
-  document.documentElement.dataset.tema = clave ? (localStorage.getItem(clave) || "sistema") : "sistema";
+  document.documentElement.dataset.tema = (clave && localStorage.getItem(clave)) || "claro";
 }
 
 async function cargarPerfil(authUser) {
