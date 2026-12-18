@@ -2,12 +2,17 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Cobros · Tribu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="light dark">
+  <title>TribuApp Web</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#214c3f">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="icon" href="./assets/tribuapp.ico" type="image/x-icon">
   <link rel="stylesheet" href="./estilos.css">
-  <script type="module" src="./cobros.js"></script>
+  <script type="module" src="./portal.mjs"></script>
 </head>
 <body>
   <header class="encabezado">
@@ -15,17 +20,24 @@
     <button id="salir" class="secundario" hidden>Cerrar sesión</button>
   </header>
   <main>
-    <h1>Cobros</h1>
+    <p id="red" role="status" hidden>Sin conexión. Volvé a intentarlo cuando recuperes internet.</p>
+    <button id="actualizar-app" class="secundario" hidden>Actualizar aplicación</button>
+    <p id="estado-portal" role="status" aria-live="polite"></p>
     <p id="aviso" role="status" aria-live="polite" hidden></p>
     <section id="acceso" class="panel">
-      <h2>Iniciar sesión</h2>
+      <h1>TribuApp Web</h1>
+      <p>Ingresá con tu cuenta de TribuApp.</p>
       <form id="login">
         <label>Correo<input name="email" type="email" autocomplete="username" required></label>
         <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+        <button id="ver-clave" type="button" class="secundario" aria-pressed="false">Mostrar contraseña</button>
         <button>Ingresar</button>
       </form>
     </section>
+    <section id="portal" hidden tabindex="-1"></section>
+    <nav id="navegacion" aria-label="Secciones" hidden></nav>
     <section id="operacion" hidden>
+      <a href="#inicio" class="volver">Volver al Inicio</a>
       <section id="alumnos" class="panel">
         <h2>Buscar alumno</h2>
         <form id="buscar">
@@ -73,6 +85,7 @@
         <h2>Cobro registrado</h2>
         <p id="confirmado"></p>
         <button id="otro">Registrar otro cobro</button>
+        <a href="#inicio">Volver al Inicio</a>
       </section>
     </section>
   </main>

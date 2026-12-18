@@ -12,6 +12,10 @@ let solicitud;
 let lineas = [];
 let recibidoManual = false;
 let ocupado = false;
+let version = 0;
+let confirmar;
+let notificarCobro;
+let buscarEstado;
 
 function informar(texto = "", error = false) {
   aviso.textContent = texto;
@@ -37,33 +41,67 @@ function guardarSolicitud(datos) {
 }
 
 async function ejecutar(boton, operacion) {
-  if (ocupado) return;
+  if (ocupado || !usuario) return;
+  if (!navigator.onLine) return informar("Sin conexión. No se puede registrar un cobro.", true);
+  const generacion = version;
   ocupado = true;
   boton.disabled = true;
   informar();
   try {
     await operacion();
   } catch (error) {
-    informar(error instanceof Error ? error.message : "No se pudo completar la operación.", true);
+    if (version === generacion) informar(error instanceof Error ? error.message : "No se pudo completar la operación.", true);
   } finally {
     ocupado = false;
     boton.disabled = false;
   }
 }
 
-async function iniciar(user) {
-  const { data, error } = await cliente.from("usuarios").select("id, rol, activo").eq("id", user.id).maybeSingle();
-  if (error || !data?.activo || !["admin", "operador"].includes(data.rol)) {
-    await cliente.auth.signOut({ scope: "local" });
-    throw new Error("Tu usuario no está habilitado para Cobros.");
+export async function abrirCobros(conexion, perfil, alConfirmar, consultarEstado) {
+  cliente = conexion;
+  usuario = perfil;
+  notificarCobro = alConfirmar;
+  buscarEstado = consultarEstado;
+  const generacion = version;
+  const medios = await cliente.rpc("medios_cobro_habilitados");
+  if (generacion !== version) return;
+  if (medios.error && medios.error.code !== "PGRST202") throw new Error("No se pudieron consultar los medios de cobro.");
+  const selectorMedio = formulario.elements.medio;
+  for (const opcion of selectorMedio.options) {
+    opcion.disabled = Array.isArray(medios.data) && !medios.data.includes(opcion.value);
   }
-  usuario = data;
-  solicitud = JSON.parse(sessionStorage.getItem(`tribu:cobro:${usuario.id}`) || "null");
-  nodo("acceso").hidden = true;
-  nodo("operacion").hidden = false;
-  nodo("salir").hidden = false;
+  const primera = [...selectorMedio.options].find(opcion => !opcion.disabled);
+  const seleccion = selectorMedio.selectedOptions[0];
+  const medioInicial = seleccion && !seleccion.disabled ? seleccion : primera;
+  if (medioInicial) {
+    for (const opcion of selectorMedio.options) opcion.defaultSelected = opcion === medioInicial;
+    selectorMedio.value = medioInicial.value;
+  }
+  try {
+    solicitud = JSON.parse(sessionStorage.getItem(`tribu:cobro:${usuario.id}`) || "null");
+  } catch {
+    solicitud = null;
+  }
   vista(solicitud ? "reintento" : "alumnos");
 }
+
+export function limpiarCobros() {
+  version++;
+  usuario = null;
+  solicitud = null;
+  alumno = null;
+  lineas = [];
+  confirmacion.close();
+  confirmar = null;
+  nodo("resultados").replaceChildren();
+  nodo("cargos").replaceChildren();
+  nodo("buscar").reset();
+  formulario.reset();
+  nodo("confirmado").textContent = "";
+  informar();
+}
+
+export const cobroEnCurso = () => ocupado || confirmacion.open;
 
 function botonAlumno(fila) {
   const item = document.createElement("li");
@@ -117,7 +155,10 @@ function dibujarCargo(cargo) {
 }
 
 async function cargarCargos(fila) {
-  const { data, error } = await cliente.rpc("consultar_cargos_cobro", { p_alumno_id: fila.id });
+  const generacion = version;
+  const { data, error } = await cliente.rpc(usuario.cobro_web === "propio" ? "consultar_cargos_cobro_portal" : "consultar_cargos_cobro",
+    { p_alumno_id: fila.id });
+  if (version !== generacion) return;
   if (error) throw new Error("No se pudieron consultar los cargos.");
   alumno = fila;
   recibidoManual = false;
@@ -140,7 +181,7 @@ function calcularCobro() {
   const cargos = asignaciones();
   const total = cargos.reduce((suma, cargo) => suma + (cargo.monto ?? 0), 0);
   const valor = leerImporte(recibido.value);
-  const valido = valor > 0 && valor >= total && cargos.every(c => c.monto > 0 && c.monto <= c.saldo);
+  const valido = (usuario?.cobro_web !== "propio" || cargos.length > 0) && valor > 0 && valor >= total && cargos.every(c => c.monto > 0 && c.monto <= c.saldo);
   return { cargos, total, valor, valido };
 }
 
@@ -157,7 +198,9 @@ function actualizarTotales() {
 
 async function enviar() {
   vista("reintento");
+  const generacion = version;
   const { data, error } = await cliente.rpc("registrar_cobro_web", solicitud);
+  if (generacion !== version) return;
   if (error) {
     // Sin respuesta de PostgreSQL, el mismo identificador permite confirmar el resultado.
     if (error.code === "PGRST202" || (/^[A-Z0-9]{5}$/.test(error.code ?? "") && !error.code.startsWith("08"))) {
@@ -170,59 +213,33 @@ async function enviar() {
     vista("reintento");
     throw new Error("No se pudo confirmar el resultado del cobro.");
   }
+  mostrarResultado(data);
+}
+
+function mostrarResultado(data) {
+  const medio = [...formulario.elements.medio.options].find(o => o.value === solicitud.p_medio)?.textContent;
+  const origen = alumno?.nombre;
   guardarSolicitud(null);
   formulario.reset();
   alumno = null;
   lineas = [];
   const estado = data.estado_revision === "pendiente" ? " · Pendiente de revisión" : "";
-  nodo("confirmado").textContent = `Pago #${data.pago_id} · ${mostrarImporte(centavosApi(data.monto_recibido))}${estado}`;
+  nodo("confirmado").textContent = [origen, `Pago #${data.pago_id}`, mostrarImporte(centavosApi(data.monto_recibido)),
+    medio, data.fecha, estado].filter(Boolean).join(" · ");
   vista("comprobante");
   nodo("otro").focus();
+  notificarCobro?.();
 }
-
-nodo("login").addEventListener("submit", evento => {
-  evento.preventDefault();
-  const login = evento.currentTarget;
-  ejecutar(evento.submitter, async () => {
-    if (!cliente) throw new Error("Falta configurar la conexión a Supabase.");
-    try {
-      const { data, error } = await cliente.auth.signInWithPassword({
-        email: login.elements.email.value.trim(),
-        password: login.elements.password.value,
-      });
-      if (error || !data.user) throw new Error("No se pudo iniciar sesión. Verificá tus datos y la conexión.");
-      await iniciar(data.user);
-      nodo("buscar").elements.busqueda.focus();
-    } finally {
-      login.elements.password.value = "";
-    }
-  });
-});
-
-nodo("salir").addEventListener("click", evento => ejecutar(evento.currentTarget, async () => {
-  const { error } = await cliente.auth.signOut({ scope: "local" });
-  if (error) throw new Error("No se pudo cerrar la sesión. Intentá nuevamente.");
-  usuario = null;
-  solicitud = null;
-  alumno = null;
-  lineas = [];
-  nodo("resultados").replaceChildren();
-  nodo("cargos").replaceChildren();
-  nodo("buscar").reset();
-  formulario.reset();
-  nodo("confirmado").textContent = "";
-  nodo("operacion").hidden = true;
-  nodo("salir").hidden = true;
-  nodo("acceso").hidden = false;
-  nodo("login").elements.email.focus();
-}));
 
 nodo("buscar").addEventListener("submit", evento => {
   evento.preventDefault();
   const busqueda = evento.currentTarget.elements.busqueda.value.trim();
   ejecutar(evento.submitter, async () => {
     nodo("resultados").replaceChildren();
-    const { data, error } = await cliente.rpc("buscar_alumnos_cobro_web", { p_busqueda: busqueda });
+    const generacion = version;
+    const { data, error } = await cliente.rpc(usuario.cobro_web === "propio" ? "buscar_alumnos_cobro_portal" : "buscar_alumnos_cobro_web",
+      { p_busqueda: busqueda });
+    if (generacion !== version) return;
     if (error) throw new Error("No se pudieron buscar alumnos.");
     nodo("resultados").replaceChildren(...data.map(botonAlumno));
     if (!data.length) informar("No se encontraron alumnos para esa búsqueda.");
@@ -242,6 +259,9 @@ recibido.addEventListener("input", () => {
   actualizarTotales();
 });
 entradaMonetaria(recibido);
+formulario.elements.medio.addEventListener("wheel", evento => {
+  if (document.activeElement === evento.currentTarget) evento.currentTarget.blur();
+}, { passive: true });
 
 formulario.addEventListener("submit", evento => {
   evento.preventDefault();
@@ -256,8 +276,8 @@ formulario.addEventListener("submit", evento => {
   nodo("detalle").textContent = `${alumno.nombre} · ${mostrarImporte(valor)} recibidos · ${total ? mostrarImporte(total) + " asignados." : "Sin cargos asignados."}`
     + (excedente ? ` Excedente de ${mostrarImporte(excedente)} pendiente de revisión.` : "");
   confirmacion.returnValue = "";
-  confirmacion.addEventListener("close", () => {
-    if (confirmacion.returnValue !== "confirmar") return;
+  confirmar = () => {
+    if (!usuario || !alumno || !navigator.onLine) return informar("Sin conexión o sesión vencida.", true);
     ejecutar(nodo("registrar"), async () => {
       guardarSolicitud({
         p_alumno_id: alumno.id,
@@ -268,19 +288,30 @@ formulario.addEventListener("submit", evento => {
       });
       await enviar();
     });
-  }, { once: true });
+  };
   confirmacion.showModal();
 });
 
-nodo("reintentar").addEventListener("click", evento => ejecutar(evento.currentTarget, enviar));
+confirmacion.addEventListener("close", () => {
+  const accion = confirmar;
+  confirmar = null;
+  if (confirmacion.returnValue === "confirmar") accion?.();
+});
 
-try {
-  const { supabaseUrl, supabasePublishableKey } = await import("./config.js");
-  if (!supabaseUrl || !supabasePublishableKey) throw new Error("Configuración incompleta.");
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
-  cliente = createClient(supabaseUrl, supabasePublishableKey);
-  const { data } = await cliente.auth.getSession();
-  if (data.session) await iniciar(data.session.user);
-} catch (error) {
-  informar(cliente ? error.message : "No se pudo configurar Cobros. Verificá la conexión y la configuración.", true);
-}
+nodo("reintentar").addEventListener("click", evento => ejecutar(evento.currentTarget, async () => {
+  if (!solicitud) return;
+  const generacion = version;
+  const registrado = await buscarEstado?.(solicitud.p_solicitud);
+  if (generacion !== version) return;
+  if (registrado?.id) {
+    if (registrado.estado === "anulado") {
+      guardarSolicitud(null);
+      vista("alumnos");
+      throw new Error("El cobro se registró y luego fue anulado en escritorio.");
+    }
+    mostrarResultado({ pago_id: registrado.id, monto_recibido: registrado.importe,
+      estado_revision: registrado.revision, fecha: registrado.fecha });
+  } else {
+    await enviar();
+  }
+}));
